@@ -232,6 +232,16 @@ const S = { code: '', data: null, tab: 'make', grade: '小6', unit: null, qs: []
 const $app = document.getElementById('app');
 const KANA = { A: 'ア', B: 'イ', C: 'ウ', D: 'エ' };
 const CIRC = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+// LINE などのアプリの中のブラウザでは印刷ボタンが動かない。LINE なら、外のブラウザ（Chrome・Safari）で開き直す
+const UA = navigator.userAgent || '';
+const IN_APP = /\bLine\/|FBAN|FBAV|Instagram|; wv\)/i.test(UA);
+if (/\bLine\//i.test(UA) && !/openExternalBrowser=1/.test(location.search) && !(window.google && google.script)) {
+  const u = new URL(location.href); u.searchParams.set('openExternalBrowser', '1'); location.replace(u.href);
+}
+function doPrint() {
+  if (IN_APP) { alert('LINE などのアプリの中の画面では印刷できません。\n右上の「︙」または「…」から「ブラウザで開く」を選び、Chrome や Safari で開いてから印刷してください。'); return; }
+  window.print();
+}
 
 // ---- 道具 ----
 // Apps Script の画面として開いたときは google.script.run、別の場所に置いたときは API_URL を呼ぶ
@@ -907,7 +917,7 @@ function prepPaper() {
       ${d.homework.length ? `<h3 style="font-size:15px;margin:14px 0 4px">宿題の問題（${d.homework.length}問）</h3>` + P.list.filter(x => x.kind === '宿題').map(block).join('') : ''}
     </div></div>`;
   document.getElementById('back').onclick = goBack;
-  document.getElementById('pr').onclick = () => window.print();
+  document.getElementById('pr').onclick = doPrint;
   window.scrollTo(0, 0);
 }
 // パソコン：Esc で1つ前の画面へ。1問の画面では ← → で前後の問題へ
@@ -981,7 +991,7 @@ function showInterview() {
     <div class="wrap"><div class="paper">${body}</div></div>`;
   document.getElementById('back').onclick = goBack;
   document.querySelectorAll('[data-iv]').forEach(b => b.onclick = () => { S.ivMode = b.dataset.iv; showInterview(); window.scrollTo(0, 0); });
-  document.getElementById('pr').onclick = () => window.print();
+  document.getElementById('pr').onclick = doPrint;
 }
 function showPrint() {
   const d = S.print, p = d.print;
@@ -992,7 +1002,7 @@ function showPrint() {
     <div class="wrap"><div class="paper">${S.mode === 'student' ? paperStudent(d) : S.mode === 'answer' ? paperAnswer(d) : paperTeacher(d)}</div></div>`;
   document.getElementById('back').onclick = goBack;
   document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.mode = b.dataset.m; showPrint(); window.scrollTo(0, 0); });
-  document.getElementById('pr').onclick = () => window.print();
+  document.getElementById('pr').onclick = doPrint;
 }
 function head(d, tag, fields) {
   const p = d.print;
